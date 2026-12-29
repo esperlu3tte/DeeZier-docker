@@ -1,0 +1,13 @@
+# The build context is this repository. DEE and the media are mounted when the
+# container runs, so nothing DEE-shaped belongs here.
+.git/**
+.github/**
+**/.DS_Store
+**/__pycache__/**
+**/*.pyc
+work/**
+**/*.tar.gz
+**/*.ac3
+**/*.ec3
+**/*.wav
+**/*.log

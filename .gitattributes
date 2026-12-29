@@ -1,0 +1,11 @@
+# Shell scripts, the Dockerfile and the TOML config are executed inside a Linux
+# container: they must have LF line endings even when edited on Windows.
+* text=auto eol=lf
+*.sh    text eol=lf
+Dockerfile text eol=lf
+*.toml  text eol=lf
+*.yml   text eol=lf
+*.md    text eol=lf
+LICENSE text eol=lf
+*.png   binary
+*.ico   binary

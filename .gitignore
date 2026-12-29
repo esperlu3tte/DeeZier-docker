@@ -1,0 +1,11 @@
+# outputs and scratch
+work/
+*.ac3
+*.ec3
+*.thd
+*.log
+.DS_Store
+
+# a local DeeZier checkout dropped in to build from source (see deezier-src/README.md)
+deezier-src/*
+!deezier-src/README.md
