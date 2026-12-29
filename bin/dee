@@ -1,0 +1,26 @@
+#!/bin/sh
+# The `dee` command DeeZier calls. DEE is user-provided and mounted at /dee; the
+# image never copies it, so the shim only has to find it and launch it.
+#
+#   /dee/dee      Linux x64 DEE  -> run it as-is
+#   /dee/dee.exe  Windows x64 DEE -> run it under Wine (the wine image only)
+#
+# Under Wine the mount point is still /dee: C:\dee is a symlink to it, which is
+# how DEE gets access to the media mounted at /work.
+
+if [ -f /dee/dee ]; then
+    exec /dee/dee "$@"
+fi
+
+if [ -f /dee/dee.exe ]; then
+    if ! command -v wine >/dev/null 2>&1; then
+        echo "The DEE mounted at /dee is the Windows build, but this image was" >&2
+        echo "built without Wine. Run the Wine image instead:" >&2
+        echo "  docker build --build-arg DEE_RUNTIME=wine -t deezier:wine ." >&2
+        exit 127
+    fi
+    exec wine "C:\\dee\\dee.exe" "$@"
+fi
+
+echo "DEE not found. Mount your DEE folder: -v /path/to/DEE:/dee" >&2
+exit 127

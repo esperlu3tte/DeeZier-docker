@@ -1,0 +1,60 @@
+# DeeZier container defaults.
+# CLI arguments always override these values.
+
+[dependencies]
+# ffmpeg/ffprobe are installed natively and found on PATH
+ffmpeg = "ffmpeg"
+# /opt/dee/dee launches whatever DEE build is mounted at /dee: the Linux x64
+# binary runs directly, a Windows one goes through Wine (wine image only)
+dee = "/opt/dee/dee"
+# truehdd is the native Linux build
+truehdd = "truehdd"
+
+[global_defaults]
+# /work is the mounted media folder. Keeping the temp and working dirs inside it
+# means the intermediates sit with the media DEE can read - required under Wine,
+# where DEE only sees C:\, handy in the Linux variant as well.
+temp_dir = "/work/.deezy_tmp"
+working_dir = "/work/.deezy_work"
+keep_temp = false
+overwrite = false
+# there is no system sleep to inhibit inside a container
+allow_sleep = true
+max_parallel = 1
+max_logs = 50
+max_batch_results = 50
+output_template = ""
+no_progress_bars = false
+drc_line_mode = "film_light"
+drc_rf_mode = "film_light"
+custom_dialnorm = 0
+dialogue_intelligence = true
+speech_threshold = 20
+stereo_down_mix = "loro"
+lt_rt_center = "-3"
+lt_rt_surround = "-3"
+lo_ro_center = "-3"
+lo_ro_surround = "-3"
+
+[default_bitrates.dd]
+mono = 112
+stereo = 224
+surround = 640
+
+[default_bitrates.ddp]
+mono = 112
+stereo = 224
+surround = 640
+surroundex = 768
+
+[default_bitrates.ddp-bluray]
+surroundex = 1536
+
+[default_bitrates.atmos]
+streaming = 768
+# DEE accepts 1152, 1280, 1408, 1512, 1536 or 1664 for Atmos Bluray: anything
+# else DeeZier silently rounds to the closest allowed value
+bluray = 1664
+
+[default_bitrates.ac4]
+immersive_stereo = 320
