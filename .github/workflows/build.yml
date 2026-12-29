@@ -1,0 +1,118 @@
+name: build
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+
+jobs:
+  # x64 runners, because DEE only exists for x64. CI has no DEE mounted
+  # (it is Dolby-licensed and supplied by each user), so the images are built
+  # and their native half is exercised; the encodes themselves need a DEE folder
+  # and are covered by ./smoke-test.sh locally.
+  images:
+    runs-on: ubuntu-latest
+    # needed to push the images to GitHub Container Registry
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      # both variants must build independently: one failing should not cancel
+      # the other image
+      fail-fast: false
+      matrix:
+        # GitHub's workflow parser wants a map of dimensions here: the values
+        # may be arrays of objects. The Linux variant carries no variant tag:
+        # it IS deezier:latest.
+        variant:
+          - name: linux
+            tag: latest
+          - name: wine
+            tag: wine
+
+    env:
+      # published images pin a DeeZier tag; bump this when DeeZier releases
+      DEEZIER_REF: 1.5.0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build deezier:${{ matrix.variant.tag }}
+        run: |
+          docker build --platform linux/amd64 \
+              --build-arg DEE_RUNTIME=${{ matrix.variant.name }} \
+              --build-arg DEEZIER_REF="$DEEZIER_REF" \
+              -t deezier:${{ matrix.variant.tag }} .
+
+      - name: Native toolchain inside the image
+        run: |
+          docker run --rm deezier:${{ matrix.variant.tag }} sh -c \
+            'ffmpeg -version | head -1 && ffprobe -version | head -1 && \
+             mediainfo --version | tail -1 && truehdd --version && deezy --version'
+
+      - name: DEE mount guard (nothing mounted in CI)
+        run: |
+          # 2>&1: the launcher writes its error to stderr, $(...) captures stdout only
+          out=$(docker run --rm deezier:${{ matrix.variant.tag }} dee --help 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q "DEE not found"
+
+      - name: Publish to GHCR
+        if: github.event_name == 'push'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VARIANT: ${{ matrix.variant.name }}
+          VARIANT_TAG: ${{ matrix.variant.tag }}
+          # main feeds the stable package, every other branch the snapshot one
+          PACKAGE: ${{ github.ref_name == 'main' && 'deezier' || 'deezier-dev' }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          owner=$(echo "$GITHUB_REPOSITORY_OWNER" | tr 'A-Z' 'a-z')
+
+          # every build carries its variant tag: :latest is the Linux image,
+          # :wine the Wine one. Only the stable package pins the DeeZier version
+          # it contains (:1.5.0, :1.5 and their -wine twins), so a release stays
+          # pullable after :latest moves on; the snapshot package is meant to
+          # roll, and a version pin there would only duplicate the stable one.
+          if [ "$VARIANT" = wine ]; then
+              suffix=-wine
+          else
+              suffix=
+          fi
+          tags="$VARIANT_TAG"
+          if [ "$PACKAGE" = deezier ]; then
+              ref=$(echo "$DEEZIER_REF" | sed 's/^[vV]//')
+              case "$ref" in
+                  [0-9]*.[0-9]*)
+                      minor=$(echo "$ref" | cut -d. -f1-2)
+                      tags="$tags ${ref}${suffix}"
+                      if [ "$minor" != "$ref" ]; then
+                          tags="$tags ${minor}${suffix}"
+                      fi
+                      ;;
+                  *)
+                      echo "DEEZIER_REF '${DEEZIER_REF}' is not a version: :${VARIANT_TAG} only"
+                      ;;
+              esac
+          else
+              echo "snapshot package: only :${VARIANT_TAG}"
+          fi
+          echo "publishing tags: $tags"
+
+          for tag in $tags; do
+              image="ghcr.io/$owner/$PACKAGE:${tag}"
+              docker tag "deezier:${VARIANT_TAG}" "$image"
+              # the very first push has to create the package and the two matrix
+              # jobs race for it, so a transient failure is retried rather than
+              # serialising the whole matrix
+              for attempt in 1 2 3; do
+                  if docker push "$image"; then
+                      break
+                  fi
+                  if [ "$attempt" = 3 ]; then
+                      exit 1
+                  fi
+                  echo "push of $image failed (package still being created by the sibling job?); retrying"
+                  sleep 20
+              done
+          done

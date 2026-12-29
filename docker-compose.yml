@@ -1,0 +1,39 @@
+# Two services, one Dockerfile, one per DEE build.
+#
+#   DEE_DIR=/path/to/DEE docker compose build
+#   DEE_DIR=/path/to/DEE docker compose run --rm deezier deezy encode ddp /work/movie.mkv
+#   DEE_DIR=/path/to/DEE docker compose run --rm deezier-wine dee --help
+#
+# DEE is user-provided: it is mounted at /dee and never baked into the image.
+# DEE_DIR is required. DEEZIER_WORK defaults to ./work, IMAGE to "deezier"
+# (set it to ghcr.io/<owner>/deezier for the published images, or to
+# ghcr.io/<owner>/deezier-dev for the development snapshot).
+
+services:
+  # DEE compiled for Linux x64: everything runs natively, no Wine. This is the
+  # default variant: it is simply `deezier`, aka `deezier:latest`.
+  deezier:
+    image: ${IMAGE:-deezier}:latest
+    platform: linux/amd64
+    build:
+      context: .
+      args:
+        DEE_RUNTIME: linux
+    volumes:
+      - ${DEE_DIR:?set DEE_DIR to the folder containing dee or dee.exe}:/dee
+      - ${DEEZIER_WORK:-./work}:/work
+      # Developing DeeZier itself? Run the container against your working tree
+      # instead of the copy installed at build time (it is an editable install):
+      #   - /path/to/DeeZier:/opt/deezier
+
+  # DEE compiled for Windows: needs Wine.
+  deezier-wine:
+    image: ${IMAGE:-deezier}:wine
+    platform: linux/amd64
+    build:
+      context: .
+      args:
+        DEE_RUNTIME: wine
+    volumes:
+      - ${DEE_DIR:?set DEE_DIR to the folder containing dee or dee.exe}:/dee
+      - ${DEEZIER_WORK:-./work}:/work
