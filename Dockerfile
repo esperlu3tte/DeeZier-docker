@@ -43,10 +43,10 @@ FROM debian:trixie-slim AS deezier-src
 ARG DEEZIER_REPO=esperlu3tte/DeeZier
 # a tag by default, so a given image always contains the same DeeZier code;
 # a branch name or commit sha also works when you want the moving tip
-ARG DEEZIER_REF=1.5.0
+ARG DEEZIER_REF=1.6.0
 ARG DEEZIER_URL=
 COPY deezier-src/ /src/
-RUN if [ -f /src/deezy/__init__.py ]; then \
+RUN if [ -f /src/deezier/__init__.py ] || [ -f /src/deezy/__init__.py ]; then \
         echo "using the DeeZier copy in deezier-src/"; \
         cp -a /src /opt/deezier; \
     else \
@@ -58,16 +58,16 @@ RUN if [ -f /src/deezy/__init__.py ]; then \
         && mkdir -p /opt/deezier \
         && if [ -n "${DEEZIER_URL}" ]; then \
                echo "downloading ${DEEZIER_URL}"; \
-               curl -fsSL "${DEEZIER_URL}" -o /deezy.tar.gz; \
+               curl -fsSL "${DEEZIER_URL}" -o /deezier.tar.gz; \
            else \
                # DEEZIER_REF may be a tag (what a published image should pin),
                # a branch or a commit sha. Tags are tried first, then the bare
                # ref, which codeload accepts for branches and shas. The tag probe
                # answers 404 most of the time, so its error output is discarded.
                base="https://codeload.github.com/${DEEZIER_REPO}/tar.gz"; \
-               if curl -fsSL "${base}/refs/tags/${DEEZIER_REF}" -o /deezy.tar.gz 2>/dev/null; then \
+               if curl -fsSL "${base}/refs/tags/${DEEZIER_REF}" -o /deezier.tar.gz 2>/dev/null; then \
                    :; \
-               elif curl -fsSL "${base}/${DEEZIER_REF}" -o /deezy.tar.gz; then \
+               elif curl -fsSL "${base}/${DEEZIER_REF}" -o /deezier.tar.gz; then \
                    :; \
                else \
                    echo "no DeeZier archive for '${DEEZIER_REF}' (tag, branch or sha)"; \
@@ -76,9 +76,9 @@ RUN if [ -f /src/deezy/__init__.py ]; then \
                fi; \
                echo "DeeZier source: ${DEEZIER_REPO} @ ${DEEZIER_REF}"; \
            fi \
-        && tar -xzf /deezy.tar.gz --strip-components=1 -C /opt/deezier \
-        && rm -f /deezy.tar.gz; \
-    fi && test -f /opt/deezier/deezy/__init__.py
+        && tar -xzf /deezier.tar.gz --strip-components=1 -C /opt/deezier \
+        && rm -f /deezier.tar.gz; \
+    fi && (test -f /opt/deezier/deezier/__init__.py || test -f /opt/deezier/deezy/__init__.py)
 
 # ---------------------------------------------------------------- execstack stub
 # DEE's Linux audio filter plugins are marked PT_GNU_STACK RWE: they need an
@@ -168,9 +168,9 @@ COPY --from=deezier-src /opt/deezier/ /opt/deezier/
 RUN python3 -m venv /venv && \
     /venv/bin/pip install --no-cache-dir -e /opt/deezier
 
-COPY config/deezy-conf.toml /etc/deezy/deezy-conf.toml
-RUN mkdir -p /root/.config/deezy && \
-    cp /etc/deezy/deezy-conf.toml /root/.config/deezy/deezy-conf.toml
+COPY config/deezier-conf.toml /etc/deezier/deezier-conf.toml
+RUN mkdir -p /root/.config/deezier && \
+    cp /etc/deezier/deezier-conf.toml /root/.config/deezier/deezier-conf.toml
 
 # /dee is where the user mounts DEE, /work is the media area. Under Wine both
 # must also be reachable from the C: drive, so they are symlinked into it.
@@ -189,7 +189,7 @@ ENV PATH=/venv/bin:/opt/dee:${PATH}:/dee
 WORKDIR /work
 
 # if the first word is a program (an explicit path, or a name on PATH) it is
-# executed with the remaining arguments; otherwise everything goes to deezy.
+# executed with the remaining arguments; otherwise everything goes to deezier.
 # See bin/entrypoint.sh.
 ENTRYPOINT ["/usr/local/bin/deezier-entry"]
 CMD ["--help"]

@@ -1,4 +1,5 @@
-# DeeZier container defaults.
+# DeeZier container defaults, installed as deezier-conf.toml.
+# (DeeZier still reads the DeeZy-era deezy-conf.toml as a transitional alias.)
 # CLI arguments always override these values.
 
 [dependencies]
@@ -14,8 +15,8 @@ truehdd = "truehdd"
 # /work is the mounted media folder. Keeping the temp and working dirs inside it
 # means the intermediates sit with the media DEE can read - required under Wine,
 # where DEE only sees C:\, handy in the Linux variant as well.
-temp_dir = "/work/.deezy_tmp"
-working_dir = "/work/.deezy_work"
+temp_dir = "/work/.deezier_tmp"
+working_dir = "/work/.deezier_work"
 keep_temp = false
 overwrite = false
 # there is no system sleep to inhibit inside a container

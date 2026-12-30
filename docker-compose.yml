@@ -1,7 +1,7 @@
 # Two services, one Dockerfile, one per DEE build.
 #
 #   DEE_DIR=/path/to/DEE docker compose build
-#   DEE_DIR=/path/to/DEE docker compose run --rm deezier deezy encode ddp /work/movie.mkv
+#   DEE_DIR=/path/to/DEE docker compose run --rm deezier deezier encode ddp /work/movie.mkv
 #   DEE_DIR=/path/to/DEE docker compose run --rm deezier-wine dee --help
 #
 # DEE is user-provided: it is mounted at /dee and never baked into the image.

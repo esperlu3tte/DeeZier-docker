@@ -32,7 +32,7 @@ jobs:
 
     env:
       # published images pin a DeeZier tag; bump this when DeeZier releases
-      DEEZIER_REF: 1.5.0
+      DEEZIER_REF: 1.6.0
 
     steps:
       - uses: actions/checkout@v4
@@ -48,7 +48,7 @@ jobs:
         run: |
           docker run --rm deezier:${{ matrix.variant.tag }} sh -c \
             'ffmpeg -version | head -1 && ffprobe -version | head -1 && \
-             mediainfo --version | tail -1 && truehdd --version && deezy --version'
+             mediainfo --version | tail -1 && truehdd --version && deezier --version'
 
       - name: DEE mount guard (nothing mounted in CI)
         run: |
@@ -71,7 +71,7 @@ jobs:
 
           # every build carries its variant tag: :latest is the Linux image,
           # :wine the Wine one. Only the stable package pins the DeeZier version
-          # it contains (:1.5.0, :1.5 and their -wine twins), so a release stays
+          # it contains (:1.6.0, :1.6 and their -wine twins), so a release stays
           # pullable after :latest moves on; the snapshot package is meant to
           # roll, and a version pin there would only duplicate the stable one.
           if [ "$VARIANT" = wine ]; then

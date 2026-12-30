@@ -61,7 +61,7 @@ docker run --rm $PLATFORM \
     ffprobe -version | head -1
     mediainfo --version | tail -1
     truehdd --version
-    deezy --version
+    deezier --version
     if command -v wine >/dev/null; then wine --version; else echo "wine: not installed"; fi
 
     echo "== DEE =="
@@ -79,18 +79,18 @@ docker run --rm $PLATFORM \
 
     echo "== Dolby Digital =="
     rm -f /work/smoke.ac3
-    deezy encode dd /work/test.wav --output /work/smoke.ac3
+    deezier encode dd /work/test.wav --output /work/smoke.ac3
     ffprobe -v error -show_streams /work/smoke.ac3 | grep -E "codec_name|channels "
 
     echo "== Dolby Digital Plus =="
     rm -f /work/smoke.ec3
-    deezy encode ddp /work/test.wav --output /work/smoke.ec3
+    deezier encode ddp /work/test.wav --output /work/smoke.ec3
     ffprobe -v error -show_streams /work/smoke.ec3 | grep -E "codec_name|channels "
 
     if [ -f /dee/dee_ddp_encoder ]; then
         echo "== Dolby Digital Plus with the split encoders (--dee /dee) =="
         rm -f /work/smoke-split.ec3
-        deezy encode ddp /work/test.wav --output /work/smoke-split.ec3 \
+        deezier encode ddp /work/test.wav --output /work/smoke-split.ec3 \
             --dee /dee --loudness-target -24
         ffprobe -v error -show_streams /work/smoke-split.ec3 | grep -E "codec_name|channels "
     fi
