@@ -169,8 +169,13 @@ RUN python3 -m venv /venv && \
     /venv/bin/pip install --no-cache-dir -e /opt/deezier
 
 COPY config/deezier-conf.toml /etc/deezier/deezier-conf.toml
-RUN mkdir -p /root/.config/deezier && \
-    cp /etc/deezier/deezier-conf.toml /root/.config/deezier/deezier-conf.toml
+# DeeZier 1.6 reads deezier-conf.toml in ~/.config/deezier. An image built
+# against an older DEEZIER_REF runs the DeeZy-era code, which looks for
+# deezy-conf.toml in ~/.config/deezy instead, so the same defaults are
+# dropped under both names; a 1.6 image finds the canonical file first.
+RUN mkdir -p /root/.config/deezier /root/.config/deezy && \
+    cp /etc/deezier/deezier-conf.toml /root/.config/deezier/deezier-conf.toml && \
+    cp /etc/deezier/deezier-conf.toml /root/.config/deezy/deezy-conf.toml
 
 # /dee is where the user mounts DEE, /work is the media area. Under Wine both
 # must also be reachable from the C: drive, so they are symlinked into it.
