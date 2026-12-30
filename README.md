@@ -37,7 +37,7 @@ prepare is the folder that holds it:
 
 ```bash
 docker run --rm -v /path/to/DEE:/dee -v "$PWD:/work" \
-    ghcr.io/esperlu3tte/deezier deezy --version
+    ghcr.io/esperlu3tte/deezier deezier --version
 
 docker run --rm -v /path/to/DEE:/dee -v "$PWD:/work" \
     ghcr.io/esperlu3tte/deezier \
@@ -47,16 +47,20 @@ docker run --rm -v /path/to/DEE:/dee -v "$PWD:/work" \
 `/work` is whatever folder you mount there: DeeZier's container defaults keep its
 temp and working directories inside it, so intermediates and outputs sit with
 your media. The container's working directory is `/work`, so relative paths work.
-DeeZier reads a `deezy-conf.toml` from the *current* folder before its own
+DeeZier reads a `deezier-conf.toml` from the *current* folder before its own
 defaults: drop one in your `/work` mount to override the image without rebuilding
-(the image defaults live at `/etc/deezy/deezy-conf.toml`, copied to
-`~/.config/deezy/` at build). Command-line flags beat both.
+(the image defaults live at `/etc/deezier/deezier-conf.toml`, copied to
+`~/.config/deezier/` at build). Command-line flags beat both. A DeeZy-era
+`deezy-conf.toml` is still honoured: in `/work`, beside the executable, or in
+the old `~/.config/deezy/` folder, each tried after the new name, and reading
+one logs an info line about the rename.
 
 The image carries an `ENTRYPOINT`: if the first word is a program — an explicit
 path like `/dee/dee`, or a name found on `PATH` like `ffmpeg` or the `dee`
 launcher — it is executed with the remaining arguments; everything else goes to
-`deezy`, so `encode dd ...` needs no `deezy` prefix and a bare `docker run
-<image>` prints `deezy --help`.
+`deezier`, so `encode dd ...` needs no `deezier` prefix and a bare
+`docker run <image>` prints `deezier --help`. The transitional `deezy` command
+is installed as well, so scripts written for DeeZy keep running.
 
 ## How to build locally
 
@@ -64,7 +68,7 @@ launcher — it is executed with the remaining arguments; everything else goes t
 git clone https://github.com/esperlu3tte/DeeZier-docker && cd DeeZier-docker
 
 DEE_DIR=/path/to/DEE docker compose build                 # both variants
-DEE_DIR=/path/to/DEE docker compose run --rm deezier deezy --version
+DEE_DIR=/path/to/DEE docker compose run --rm deezier deezier --version
 ```
 
 Compose requires `DEE_DIR`, mounts it at `/dee` and `./work` at `/work`; set
@@ -113,8 +117,14 @@ on:
 | --- | --- |
 | `deezier` (= `deezier:latest`) | newest Linux-DEE build |
 | `deezier:wine` | newest Wine build |
-| `deezier:1.5.0` / `deezier:1.5.0-wine` | pinned to DeeZier 1.5.0 |
-| `deezier:1.5` / `deezier:1.5-wine` | newest published DeeZier 1.5.x build |
+| `deezier:1.6.0` / `deezier:1.6.0-wine` | pinned to DeeZier 1.6.0 |
+| `deezier:1.6` / `deezier:1.6-wine` | newest published DeeZier 1.6.x build |
+| `deezier:1.5.0` / `deezier:1.5.0-wine` | frozen: pre-rename builds (DeeZy 1.5.0 code) |
+| `deezier:1.5` / `deezier:1.5-wine` | the same builds, minor pin |
+
+The 1.5 tags stay pullable, but nothing is pushed to them any more: no
+recipe or workflow points at `DEEZIER_REF=1.5.0` since the rename, and a
+1.5 image only carries the old `deezy` command.
 
 `deezier-dev` is the rolling channel: its `:latest` and `:wine` move with every
 push to `dev`.
@@ -126,12 +136,12 @@ The images contain no DEE (see above), so pulling one is not a way to get DEE.
 The image installs the DeeZier Python package from source, fetched at build time:
 
 ```bash
-docker build --platform linux/amd64 -t deezier .                                   # tag 1.5.0
+docker build --platform linux/amd64 -t deezier .                                   # tag 1.6.0
 docker build --platform linux/amd64 --build-arg DEEZIER_REF=dev \
              -t deezier:dev-snapshot .                                   # branch tip
 ```
 
-- `DEEZIER_REF` — a **tag** (the default: `1.5.0`), branch or commit sha; tags
+- `DEEZIER_REF` — a **tag** (the default: `1.6.0`), branch or commit sha; tags
   are tried first. Pinning a tag is what makes a published image reproducible:
   a branch moves, and an image that says `latest` should not silently change
   with it.
@@ -190,7 +200,7 @@ Under Wine the mount point stays `/dee`: `C:\dee` is a symlink to it, as is
 `C:\work` → `/work`, because Wine only sees its own `C:` drive. **With a Windows
 DEE every path DEE reads or writes must live under `/work`.** A Linux DEE has no
 such restriction: mount media anywhere, e.g. `-v /other/media:/extra` and
-`deezy encode dd /extra/in.wav --output /work/out.ac3`.
+`deezier encode dd /extra/in.wav --output /work/out.ac3`.
 
 ## Size work
 
@@ -258,8 +268,8 @@ README.md / LICENSE             # MIT
 .dockerignore / .gitignore / .gitattributes
 .github/workflows/build.yml    # builds both variants, publishes to GHCR
 bin/dee                        # the launcher DeeZier calls as `dee`
-bin/entrypoint.sh              # first word a program? run it; else hand to deezy
-config/deezy-conf.toml         # container defaults (paths, temp dir)
+bin/entrypoint.sh              # first word a program? run it; else hand to deezier
+config/deezier-conf.toml       # container defaults (paths, temp dir)
 scripts/trim.sh                # image size trim
 deezier-src/                   # drop a DeeZier checkout here to build from it
 probe/Dockerfile               # bare Wine + DEE diagnostic
